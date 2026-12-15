@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><title>Savdolashish.AI — Kirish</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#f6f7f9;color:#1b1f24;display:grid;place-items:center;min-height:100vh}
+.box{background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:20px;width:min(380px,92vw)}
+h1{font-size:20px;margin:0 0 12px}h1 span{color:#0f766e}
+input,select,button{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid #e2e5ea;margin:4px 0;box-sizing:border-box}
+button{background:#0f766e;color:#fff;border-color:#0f766e;cursor:pointer}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{background:#fff;color:#1b1f24}.tabs button.on{background:#0f766e;color:#fff}
+#msg{color:#dc2626;font-size:14px;min-height:20px}
+</style></head><body>
+<div class="box">
+<h1>Savdolashish<span>.AI</span></h1>
+<div id="out" style="display:none"></div>
+<div id="forms">
+<div class="tabs"><button id="t1" class="on" onclick="mode('in')">Kirish</button><button id="t2" onclick="mode('up')">Ro‘yxatdan o‘tish</button></div>
+<div id="up" style="display:none">
+<input id="name" placeholder="Ism familiya">
+<input id="phone" placeholder="Telefon (+998...)" inputmode="tel">
+<select id="role" onchange="biz.style.display=this.value=='seller'?'block':'none'"><option value="buyer">Xaridor</option><option value="seller">Sotuvchi / biznes egasi</option></select>
+<input id="biz" placeholder="Do‘kon yoki biznes nomi" style="display:none">
+</div>
+<input id="email" type="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Parol (kamida 6 belgi)">
+<button id="go" onclick="submit()">Kirish</button>
+<div id="msg"></div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Supabase > Project Settings > API dan oling:
+var SUPABASE_URL='https://fmwqcmnfuzzvpaurgpze.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtd3FjbW5mdXp6dnBhdXJncHplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDAyMzAsImV4cCI6MjExMjg3NjIzMH0.usm7VNAWMajUTL6dptIbrRaD4w17k9ONMFA2f4j1314';
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),m='in';
+function $(i){return document.getElementById(i)}
+function mode(x){m=x;$('up').style.display=x=='up'?'block':'none';$('t1').className=x=='in'?'on':'';$('t2').className=x=='up'?'on':'';$('go').textContent=x=='in'?'Kirish':'Ro‘yxatdan o‘tish';$('msg').textContent=''}
+async function submit(){
+ var e=$('email').value.trim(),p=$('pass').value,r;
+ if(m=='up'){
+  if(!$('name').value.trim())return $('msg').textContent='Ismni kiriting';
+  r=await sb.auth.signUp({email:e,password:p,options:{data:{full_name:$('name').value.trim(),phone:$('phone').value.trim(),role:$('role').value,business_name:$('biz').value.trim()}}});
+  if(!r.error&&!r.data.session)return $('msg').style.color='#16a34a',$('msg').textContent='Emailingizga tasdiqlash xati yuborildi.';
+ } else r=await sb.auth.signInWithPassword({email:e,password:p});
+ if(r.error)return $('msg').textContent=r.error.message;
+ show();
+}
+async function show(){
+ var u=(await sb.auth.getUser()).data.user;if(!u)return;
+ var pr=(await sb.from('profiles').select('*').eq('id',u.id).single()).data||{};
+ $('forms').style.display='none';$('out').style.display='block';
+ var rn={buyer:'Xaridor',seller:'Sotuvchi',admin:'Admin'}[pr.role]||'';
+ $('out').innerHTML='<p>Xush kelibsiz, <b></b>!<br>Rol: '+rn+'</p><button onclick="sb.auth.signOut().then(function(){location.reload()})">Chiqish</button>';
+ $('out').querySelector('b').textContent=pr.full_name||u.email;
+}
+sb.auth.getSession().then(function(s){if(s.data.session)show()});
+</script></body></html>
