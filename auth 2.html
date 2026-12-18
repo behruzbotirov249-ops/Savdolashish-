@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><title>Savdolashish.AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--br:#e2e5ea;--ac:#0f766e;--ok:#16a34a;--no:#dc2626;--wa:#d97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--br);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5}
+h1{font-size:18px;margin:0}h1 span{color:var(--ac)}
+main{max-width:900px;margin:0 auto;padding:14px}
+.box{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:16px;max-width:400px;margin:40px auto}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.grid .card{margin:0}
+input,select,textarea{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--br);background:var(--bg);color:var(--tx);margin:4px 0}
+button{font:inherit;border:1px solid var(--br);background:var(--card);color:var(--tx);padding:9px 12px;border-radius:10px;cursor:pointer}
+button.p,button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}button.no{background:var(--no);color:#fff;border-color:var(--no)}button.wa{background:var(--wa);color:#fff;border-color:var(--wa)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--br);border-radius:99px;padding:2px 9px;color:var(--mu)}
+.price{font-size:20px;font-weight:700}.mu{color:var(--mu);font-size:13px}
+.hist{border-left:3px solid var(--br);margin:8px 0;padding-left:10px;font-size:14px}
+.b{background:var(--no);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:4px}
+.st-agreed{color:var(--ok)}.st-closed{color:var(--no)}.st-open{color:var(--wa)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+#msg{color:var(--no);font-size:14px;min-height:20px}
+</style></head><body>
+<div id="authv"><div class="box">
+<h1>Savdolashish<span>.AI</span></h1>
+<div class="tabs" style="margin-top:10px"><button id="t1" class="on" onclick="mode('in')" style="flex:1">Kirish</button><button id="t2" onclick="mode('up')" style="flex:1">Ro‘yxatdan o‘tish</button></div>
+<div id="up" style="display:none">
+<input id="name" placeholder="Ism familiya"><input id="phone" placeholder="Telefon (+998...)" inputmode="tel">
+<select id="role" onchange="biz.style.display=this.value=='seller'?'block':'none'"><option value="buyer">Xaridor</option><option value="seller">Sotuvchi / biznes egasi</option></select>
+<input id="biz" placeholder="Do‘kon yoki biznes nomi" style="display:none"></div>
+<input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Parol (kamida 6 belgi)">
+<button id="go" class="p" style="width:100%;margin-top:6px" onclick="submitAuth()">Kirish</button><div id="msg"></div>
+</div></div>
+<div id="appv" style="display:none">
+<header><h1>Savdolashish<span>.AI</span></h1><div><span id="who" class="mu"></span> <button onclick="logout()">Chiqish</button></div></header>
+<main><div class="tabs" id="tabs"></div><div id="view"></div></main></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var SUPABASE_URL='https://fmwqcmnfuzzvpaurgpze.supabase.co';
+var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtd3FjbW5mdXp6dnBhdXJncHplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMDAyMzAsImV4cCI6MjExMjg3NjIzMH0.usm7VNAWMajUTL6dptIbrRaD4w17k9ONMFA2f4j1314';
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+var CATS=["Kiyim-kechak","Oziq-ovqat","Avtomobil","Maishiy texnika","Uy-joy","Mebel","Taksi","Sport zali","Boshqa"];
+var m='in',me=null,prof={},tab='home',fcat='',LS=[],NS=[],OS=[],chan=null;
+function $(i){return document.getElementById(i)}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fm(n){return Number(n).toLocaleString('ru-RU')}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(window._t);window._t=setTimeout(function(){e.style.display='none'},2600)}
+function mode(x){m=x;$('up').style.display=x=='up'?'block':'none';$('t1').className=x=='in'?'on':'';$('t2').className=x=='up'?'on':'';$('go').textContent=x=='in'?'Kirish':'Ro‘yxatdan o‘tish';$('msg').textContent=''}
+async function submitAuth(){
+ var e=$('email').value.trim(),p=$('pass').value,r;$('msg').style.color='';
+ if(m=='up'){
+  if(!$('name').value.trim())return $('msg').textContent='Ismni kiriting';
+  r=await sb.auth.signUp({email:e,password:p,options:{data:{full_name:$('name').value.trim(),phone:$('phone').value.trim(),role:$('role').value,business_name:$('biz').value.trim()}}});
+  if(!r.error&&!r.data.session){$('msg').style.color='#16a34a';return $('msg').textContent='Emailingizga tasdiqlash xati yuborildi.'}
+ } else r=await sb.auth.signInWithPassword({email:e,password:p});
+ if(r.error)return $('msg').textContent=r.error.message;
+ boot();
+}
+async function logout(){if(chan)sb.removeChannel(chan);await sb.auth.signOut();location.reload()}
+async function boot(){
+ var u=(await sb.auth.getUser()).data.user;if(!u)return;me=u;
+ prof=(await sb.from('profiles').select('*').eq('id',u.id).single()).data||{};
+ $('authv').style.display='none';$('appv').style.display='block';
+ var rn={buyer:'Xaridor',seller:'Sotuvchi',admin:'Admin'}[prof.role]||'';
+ $('who').textContent=(prof.full_name||u.email)+' · '+rn;
+ tab=isSeller()?'my':'home';
+ await refresh();realtime();
+}
+function isSeller(){return prof.role=='seller'||prof.role=='admin'}
+async function refresh(){
+ var a=await Promise.all([
+  sb.from('listings').select('*').order('id',{ascending:false}),
+  sb.from('negotiations').select('*, listings(title,price), offers(*)').order('updated_at',{ascending:false}),
+  sb.from('orders').select('*, listings(title)').order('id',{ascending:false})]);
+ LS=a[0].data||[];NS=a[1].data||[];OS=a[2].data||[];render();
+}
+function realtime(){
+ chan=sb.channel('rt').on('postgres_changes',{event:'*',schema:'public',table:'negotiations'},function(){toast('Savdolashishda yangilik bor');refresh()})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'offers'},function(){refresh()}).subscribe();
+}
+function mine(n){return n.status=='open'&&((n.seller_id==me.id&&n.turn=='seller')||(n.buyer_id==me.id&&n.turn=='buyer'))}
+function pend(){return NS.filter(mine).length}
+function render(){
+ var tabs=isSeller()?[['my','E’lonlarim'],['inbox','Takliflar'],['ord','Buyurtmalar'],['home','Bozor']]:[['home','E’lonlar'],['inbox','Savdolashuvlarim'],['ord','Buyurtmalar']];
+ $('tabs').innerHTML=tabs.map(function(t){return '<button class="'+(tab==t[0]?'on':'')+'" onclick="tab=\''+t[0]+'\';render()">'+t[1]+(t[0]=='inbox'&&pend()?'<span class="b">'+pend()+'</span>':'')+'</button>'}).join('');
+ var h='';
+ if(tab=='home')h=market();else if(tab=='my')h=myListings();else if(tab=='inbox')h=negs();else h=orders();
+ $('view').innerHTML=h;
+}
+function market(){
+ var h='<select onchange="fcat=this.value;render()"><option value="">Barcha turlar</option>'+CATS.map(function(c){return '<option'+(fcat==c?' selected':'')+'>'+c+'</option>'}).join('')+'</select>';
+ var a=LS.filter(function(x){return x.active&&x.seller_id!=me.id&&(!fcat||x.category==fcat)});
+ if(!a.length)return h+'<p class="mu">Hozircha e’lonlar yo‘q.</p>';
+ return h+'<div class="grid">'+a.map(function(x){return '<div class="card"><span class="tag">'+esc(x.category)+'</span><h3 style="margin:8px 0">'+esc(x.title)+'</h3><div class="mu">'+esc(x.description||'')+'</div><div class="price">'+fm(x.price)+' so‘m</div><input id="o'+x.id+'" type="number" inputmode="numeric" placeholder="Sizning taklifingiz"><div class="row"><button class="p" onclick="offer('+x.id+')">Savdolashish</button><button onclick="buyNow('+x.id+')">Shu narxda olaman</button></div></div>'}).join('')+'</div>';
+}
+function myListings(){
+ var h='<div class="card"><b>Yangi e’lon</b><select id="nc">'+CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><input id="nt" placeholder="Nomi"><textarea id="nd" rows="2" placeholder="Tavsif (ixtiyoriy)"></textarea><input id="np" type="number" inputmode="numeric" placeholder="Boshlang‘ich narx (so‘m)"><button class="p" onclick="addL()">Joylash</button></div>';
+ var a=LS.filter(function(x){return x.seller_id==me.id});
+ return h+a.map(function(x){return '<div class="card"><span class="tag">'+esc(x.category)+'</span> <b>'+esc(x.title)+'</b><div class="price">'+fm(x.price)+' so‘m</div><div class="row"><button onclick="toggleL('+x.id+','+(!x.active)+')">'+(x.active?'Yashirish':'Qayta ko‘rsatish')+'</button><button class="no" onclick="delL('+x.id+')">O‘chirish</button></div></div>'}).join('');
+}
+function negs(){
+ if(!NS.length)return '<p class="mu">Hozircha savdolashuvlar yo‘q.</p>';
+ return NS.map(function(n){
+  var sel=n.seller_id==me.id,of=(n.offers||[]).slice().sort(function(a,b){return a.id-b.id}),t=n.listings?n.listings.title:'';
+  var hist='<div class="hist">'+of.map(function(o){return (o.by_role=='buyer'?'Xaridor':'Sotuvchi')+': <b>'+fm(o.price)+'</b>'}).join('<br>')+'</div>';
+  var st=n.status=='agreed'?'<b class="st-agreed">Kelishildi: '+fm(n.agreed_price)+'</b>':n.status=='ordered'?'<b class="st-agreed">Buyurtma berildi: '+fm(n.agreed_price)+'</b>':n.status=='closed'?'<b class="st-closed">Kelishuv bo‘lmadi</b>':'<b class="st-open">'+(n.turn=='seller'?'Sotuvchi javobi kutilmoqda':'Xaridor javobi kutilmoqda')+'</b>';
+  var b='';
+  if(mine(n))b=(sel?'<div class="row"><button class="ok" onclick="act('+n.id+',\'accept\')">Sotaman</button><button class="no" onclick="act('+n.id+',\'reject\')">Narxi to‘g‘ri kelmadi</button></div>'
+   :'<div class="row"><button class="ok" onclick="act('+n.id+',\'accept\')">Olaman</button><button class="no" onclick="act('+n.id+',\'reject\')">Narxini kelishtirish imkoni yo‘q</button></div>')
+   +'<input id="c'+n.id+'" type="number" inputmode="numeric" placeholder="'+(sel?'Qarshi narx':'Yangi taklif')+'"><button class="wa" style="width:100%" onclick="counter('+n.id+')">'+(sel?'Savdolashishni davom ettirish':'Yana savdolashish')+'</button>';
+  if(n.status=='agreed'&&n.buyer_id==me.id)b='<button class="p" style="width:100%;margin-top:8px" onclick="order('+n.id+')">Buyurtma berish</button>';
+  return '<div class="card"><b>'+esc(t)+'</b>'+(n.listings?' <span class="mu">(e’lon narxi '+fm(n.listings.price)+')</span>':'')+hist+st+b+'</div>'}).join('');
+}
+function orders(){
+ if(!OS.length)return '<p class="mu">Buyurtmalar yo‘q.</p>';
+ return OS.map(function(o){return '<div class="card"><b>'+esc(o.listings?o.listings.title:'')+'</b><div class="price">'+fm(o.price)+' so‘m</div><div class="mu">Buyurtma #'+o.id+' · '+new Date(o.created_at).toLocaleDateString('ru-RU')+' · '+(o.buyer_id==me.id?'Siz xaridorsiz':'Siz sotuvchisiz')+'</div></div>'}).join('');
+}
+function num(id){var v=Number(($(id)||{}).value);return v>0?v:0}
+async function rpc(fn,args,ok){var r=await sb.rpc(fn,args);if(r.error)return toast(r.error.message);if(ok)toast(ok);await refresh();return r}
+async function offer(id){var p=num('o'+id);if(!p)return toast('Narx kiriting');var r=await rpc('start_negotiation',{p_listing:id,p_price:p},'Taklif sotuvchiga yuborildi');if(r){tab='inbox';render()}}
+async function buyNow(id){var r=await rpc('buy_now',{p_listing:id},'E’lon narxi qabul qilindi');if(r){tab='inbox';render()}}
+function act(id,a){rpc('respond_negotiation',{p_neg:id,p_action:a,p_price:null},a=='accept'?'Kelishildi':'Yakunlandi')}
+function counter(id){var p=num('c'+id);if(!p)return toast('Narx kiriting');rpc('respond_negotiation',{p_neg:id,p_action:'counter',p_price:p},'Yangi taklif yuborildi')}
+async function order(id){var r=await rpc('place_order',{p_neg:id},'Buyurtma qabul qilindi');if(r){tab='ord';render()}}
+async function addL(){
+ var t=$('nt').value.trim(),p=num('np');if(!t||!p)return toast('Nom va narxni kiriting');
+ var r=await sb.from('listings').insert({seller_id:me.id,category:$('nc').value,title:t,description:$('nd').value.trim(),price:p});
+ if(r.error)return toast(r.error.message);toast('E’lon joylandi');refresh();
+}
+async function toggleL(id,v){await sb.from('listings').update({active:v}).eq('id',id);refresh()}
+async function delL(id){if(!confirm('O‘chirilsinmi?'))return;var r=await sb.from('listings').delete().eq('id',id);if(r.error)toast(r.error.message);refresh()}
+sb.auth.getSession().then(function(s){if(s.data.session)boot()});
+</script></body></html>
